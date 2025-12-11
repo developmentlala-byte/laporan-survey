@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Survey Report Generator</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Libraries for PDF Generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* A4 Styling */
+        .a4-page {
+            width: 210mm;
+            min-height: 297mm;
+            background: white;
+            margin: 0 auto;
+            padding: 12mm; /* Standard margin */
+            position: relative;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Utility to hide elements during capture if needed */
+        .no-print {
+            display: none !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 h-screen overflow-hidden flex flex-col">
+
+    <!-- Header App -->
+    <header class="bg-white border-b border-slate-200 px-6 py-4 shadow-sm flex-none z-10">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                <span>📝</span> Generator Report Survey
+            </h1>
+            <button id="exportPdfButton" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                Unduh PDF
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="flex flex-col lg:flex-row flex-1 overflow-hidden">
+        
+        <!-- LEFT PANEL: INPUT FORM -->
+        <aside class="w-full lg:w-[35%] bg-white border-r border-slate-200 overflow-y-auto p-6 pb-20 shadow-[4px_0_24px_rgba(0,0,0,0.02)] z-0">
+            <form id="surveyForm" class="space-y-8">
+                
+                <!-- Section 1: Data Klien -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                    <h3 class="text-sm uppercase tracking-wide text-slate-500 font-bold mb-4 flex items-center gap-2">
+                        👤 Informasi Dasar
+                    </h3>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">Nama Klien</label>
+                            <input type="text" id="clientName" class="w-full px-3 py-2 rounded border border-slate-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none text-sm transition-all" placeholder="Cth: Ibu Sita">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-500 mb-1">Lokasi</label>
+                                <input type="text" id="location" class="w-full px-3 py-2 rounded border border-slate-300 focus:border-blue-500 outline-none text-sm" placeholder="Cth: Depok">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-500 mb-1">Surveyor</label>
+                                <input type="text" id="namaSurveyor" class="w-full px-3 py-2 rounded border border-slate-300 focus:border-blue-500 outline-none text-sm" placeholder="Nama Surveyor">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 2: Kebutuhan -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                    <h3 class="text-sm uppercase tracking-wide text-slate-500 font-bold mb-4 flex items-center gap-2">
+                        📋 Kebutuhan & Profil
+                    </h3>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">Tujuan Renovasi</label>
+                            <select id="tujuanRenovasi" class="w-full px-3 py-2 rounded border border-slate-300 focus:border-blue-500 outline-none text-sm bg-white">
+                                <option value="Kebutuhan">Kebutuhan</option>
+                                <option value="Keinginan">Keinginan</option>
+                                <option value="Kebutuhan & Keinginan">Kebutuhan & Keinginan</option>
+                            </select>
+                        </div>
+                        
+                        <!-- RANGE BUDGET INPUT -->
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">Range Budget (Rp)</label>
+                            <div class="flex items-center gap-2">
+                                <div class="relative w-full">
+                                    <input type="text" id="budgetMin" class="w-full px-3 py-2 rounded border border-slate-300 focus:border-blue-500 outline-none text-sm" placeholder="Min (cth: 50jt)">
+                                </div>
+                                <span class="text-slate-400 font-medium">-</span>
+                                <div class="relative w-full">
+                                    <input type="text" id="budgetMax" class="w-full px-3 py-2 rounded border border-slate-300 focus:border-blue-500 outline-none text-sm" placeholder="Max (cth: 100jt)">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">Jumlah Penghuni</label>
+                            <input type="text" id="jumlahTinggal" class="w-full px-3 py-2 rounded border border-slate-300 focus:border-blue-500 outline-none text-sm" placeholder="Detail penghuni...">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">Hobi & Kebiasaan (Enter untuk baris baru)</label>
+                            <textarea id="hobiPemilik" rows="4" class="w-full px-3 py-2 rounded border border-slate-300 focus:border-blue-500 outline-none text-sm" placeholder="- Suka Memasak&#10;- Memelihara Kucing"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">Konsep Desain</label>
+                            <input type="text" id="konsepInterior" class="w-full px-3 py-2 rounded border border-slate-300 focus:border-blue-500 outline-none text-sm" placeholder="Cth: Minimalis, Industrial">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 3: Scope -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                    <h3 class="text-sm uppercase tracking-wide text-slate-500 font-bold mb-4 flex items-center gap-2">
+                        🛠️ Scope Pekerjaan
+                    </h3>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">Scope Prioritas (Enter untuk baris baru)</label>
+                            <textarea id="scopePrioritas" rows="4" class="w-full px-3 py-2 rounded border border-slate-300 focus:border-blue-500 outline-none text-sm" placeholder="- Dapur&#10;- Kamar Utama"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">Scope Ideal/Jangka Panjang</label>
+                            <textarea id="scopeIdeal" rows="4" class="w-full px-3 py-2 rounded border border-slate-300 focus:border-blue-500 outline-none text-sm" placeholder="- Taman Belakang&#10;- Rooftop"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 4: Teknis & Biaya -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                    <h3 class="text-sm uppercase tracking-wide text-slate-500 font-bold mb-4 flex items-center gap-2">
+                        📐 Luasan & Kalkulasi
+                    </h3>
+                    
+                    <!-- Input Luasan -->
+                    <div class="grid grid-cols-2 gap-3 mb-4">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">Luas Tanah (m²)</label>
+                            <input type="number" id="luasTanah" class="w-full px-3 py-2 rounded border border-slate-300 focus:border-blue-500 outline-none text-sm" placeholder="0">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">Lt. 1 (m²)</label>
+                            <input type="number" id="luasBangunanL1" class="w-full px-3 py-2 rounded border border-slate-300 focus:border-blue-500 outline-none text-sm" placeholder="0">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">Lt. 2 (m²)</label>
+                            <input type="number" id="luasBangunanL2" class="w-full px-3 py-2 rounded border border-slate-300 focus:border-blue-500 outline-none text-sm" placeholder="0">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">Lt. 3 (m²)</label>
+                            <input type="number" id="luasBangunanL3" class="w-full px-3 py-2 rounded border border-slate-300 focus:border-blue-500 outline-none text-sm" placeholder="0">
+                        </div>
+                    </div>
+
+                    <hr class="border-slate-200 my-4">
+
+                    <!-- Input Biaya -->
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500 mb-1">Jumlah Area Interior</label>
+                        <div class="flex items-center gap-2">
+                            <input type="number" id="jumlahAreaPrioritas" class="w-20 px-3 py-2 rounded border border-slate-300 focus:border-blue-500 outline-none text-sm" placeholder="0">
+                            <span class="text-xs text-slate-500">x Rp 2.5jt/area</span>
+                        </div>
+                    </div>
+
+                    <!-- Kalkulasi Live (Read Only) -->
+                    <div class="mt-4 bg-blue-50 p-3 rounded border border-blue-100 text-xs space-y-2">
+                        <p class="font-bold text-slate-700 border-b border-blue-200 pb-1">Estimasi Sementara (+RAB):</p>
+                        <div class="flex justify-between">
+                            <span class="text-slate-600">Interior Only:</span>
+                            <span id="calcInteriorOnly" class="font-bold text-blue-700">Rp 0</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-600">Sipil Only:</span>
+                            <span id="calcSipilOnly" class="font-bold text-green-700">Rp 0</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-600">Sipil & Interior:</span>
+                            <span id="calcSipilInterior" class="font-bold text-purple-700">Rp 0</span>
+                        </div>
+                    </div>
+                </div>
+
+            </form>
+        </aside>
+
+        <!-- RIGHT PANEL: PREVIEW (MULTI PAGE) -->
+        <main class="w-full lg:w-[65%] bg-slate-300 overflow-y-auto p-4 lg:p-8 flex flex-col items-center relative gap-8">
+            
+            <!-- Loading Overlay -->
+            <div id="loadingOverlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex-col items-center justify-center text-white">
+                <svg class="animate-spin h-10 w-10 mb-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <p class="font-medium">Sedang membuat PDF (2 Halaman)...</p>
+            </div>
+
+            <!-- ================= PAGE 1 ================= -->
+            <div id="page-1" class="a4-page">
+                
+                <!-- Header Page 1 -->
+                <div class="border-b-2 border-slate-800 pb-6 mb-8 flex justify-between items-end">
+                    <div>
+                        <h1 class="text-3xl font-bold text-slate-900 tracking-tight">REPORT SURVEI</h1>
+                        <p class="text-slate-500 text-sm mt-1" id="timestampPreview">DD MMMM YYYY</p>
+                    </div>
+                    <div class="text-right">
+                        <h2 class="text-xl font-semibold text-slate-800" id="clientNamePreview">Nama Klien</h2>
+                        <p class="text-slate-600 text-sm" id="locationPreview">Lokasi</p>
+                    </div>
+                </div>
+
+                <!-- Content Page 1 -->
+                <div class="flex-1 space-y-8">
+                    
+                    <!-- 1. Profil -->
+                    <section>
+                        <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400 border-b border-slate-200 pb-1 mb-3">Profil & Kebutuhan</h3>
+                        <div class="grid grid-cols-2 gap-x-8 gap-y-2 text-sm">
+                            <div class="col-span-2 sm:col-span-1">
+                                <span class="block text-xs text-slate-500 font-medium">Tujuan Renovasi</span>
+                                <span id="tujuanRenovasiPreview" class="font-medium">_</span>
+                            </div>
+                            <div class="col-span-2 sm:col-span-1">
+                                <span class="block text-xs text-slate-500 font-medium">Jumlah Penghuni</span>
+                                <span id="jumlahTinggalPreview" class="font-medium">_</span>
+                            </div>
+                            <div class="col-span-2 sm:col-span-1 mt-2">
+                                <span class="block text-xs text-slate-500 font-medium">Range Budget</span>
+                                <span id="budgetPreview" class="font-bold text-slate-900">_</span>
+                            </div>
+                            <!-- Hobi & Kebiasaan Update -->
+                            <div class="col-span-2 mt-2">
+                                <span class="block text-xs text-slate-500 font-medium">Hobi & Kebiasaan</span>
+                                <ul id="hobiPemilikPreview" class="list-disc list-outside ml-4 text-slate-700 leading-relaxed">
+                                    <li>-</li>
+                                </ul>
+                            </div>
+                            <div class="col-span-2 mt-2">
+                                <span class="block text-xs text-slate-500 font-medium">Konsep Desain</span>
+                                <p id="konsepInteriorPreview" class="text-slate-700 italic">_</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- 2. Scope -->
+                    <div class="grid grid-cols-1 gap-8">
+                        <section>
+                            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400 border-b border-slate-200 pb-1 mb-3">Scope Prioritas</h3>
+                            <ul id="scopePrioritasPreview" class="list-disc list-outside ml-4 text-sm space-y-1 text-slate-700">
+                                <li>Belum ada data</li>
+                            </ul>
+                        </section>
+                        <section>
+                            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400 border-b border-slate-200 pb-1 mb-3">Scope Ideal (Jangka Panjang)</h3>
+                            <ul id="scopeIdealPreview" class="list-disc list-outside ml-4 text-sm space-y-1 text-slate-700">
+                                <li>Belum ada data</li>
+                            </ul>
+                        </section>
+                    </div>
+
+                </div>
+
+                <!-- Footer Page 1 Marker -->
+                <div class="mt-auto pt-4 text-center">
+                    <p class="text-[10px] text-slate-400 italic">Bersambung ke halaman 2 (Kalkulasi Luas & Biaya)...</p>
+                </div>
+            </div>
+
+            <!-- ================= PAGE 2 ================= -->
+            <div id="page-2" class="a4-page">
+                
+                <!-- Small Header Page 2 -->
+                <div class="border-b border-slate-200 pb-2 mb-6 flex justify-between items-center opacity-60">
+                    <span class="text-xs font-bold text-slate-600">Report Survei - Data Teknis</span>
+                    <span class="text-xs text-slate-500" id="clientNamePreviewSmall">Klien</span>
+                </div>
+
+                <div class="flex-1 space-y-8">
+
+                    <!-- 3. Data Luasan -->
+                    <section class="bg-slate-50 p-4 rounded-lg border border-slate-100">
+                        <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400 mb-3">Data Luasan (m²)</h3>
+                        <div class="grid grid-cols-4 gap-4 text-center text-sm">
+                            <div>
+                                <span class="block text-xs text-slate-500">Tanah</span>
+                                <span id="luasTanahPreview" class="font-bold text-slate-800 text-lg">0</span>
+                            </div>
+                            <div>
+                                <span class="block text-xs text-slate-500">Lt. 1</span>
+                                <span id="luasBangunanL1Preview" class="font-bold text-slate-500 text-lg">0</span>
+                                <span class="block text-[10px] text-slate-400 italic">(Termasuk Tanah)</span>
+                            </div>
+                            <div>
+                                <span class="block text-xs text-slate-500">Lt. 2</span>
+                                <span id="luasBangunanL2Preview" class="font-bold text-slate-800 text-lg">0</span>
+                            </div>
+                            <div>
+                                <span class="block text-xs text-slate-500">Lt. 3</span>
+                                <span id="luasBangunanL3Preview" class="font-bold text-slate-800 text-lg">0</span>
+                            </div>
+                        </div>
+                        <div class="mt-3 pt-3 border-t border-slate-200 text-center">
+                            <span class="text-xs text-slate-500">Luas Hitung (Tanah + Lt 2 + Lt 3):</span>
+                            <span id="totalLuasIdealPreview" class="font-bold ml-1 text-lg text-blue-600">0</span> m²
+                        </div>
+                    </section>
+
+                    <!-- 4. Estimasi Biaya -->
+                    <div id="estimasiBiayaContainer">
+                        <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400 border-b border-slate-200 pb-1 mb-4">Estimasi Biaya Desain</h3>
+                        
+                        <div class="grid grid-cols-1 gap-6">
+                            <!-- Opsi A: Interior Only -->
+                            <section id="sectionOpsiA" class="border border-blue-200 rounded-lg overflow-hidden bg-white shadow-sm">
+                                <div class="bg-blue-50 px-4 py-3 border-b border-blue-100 flex justify-between items-center">
+                                    <h3 class="text-sm font-bold text-blue-800">Opsi A: Interior Saja</h3>
+                                    <span class="text-xs text-blue-600 bg-blue-100 px-2 py-1 rounded">Hitungan per Area</span>
+                                </div>
+                                <div class="p-4 text-sm space-y-3">
+                                    <div class="flex justify-between text-slate-600">
+                                        <span>Biaya Desain (<span id="jumlahAreaInteriorPreview" class="font-semibold">0</span> area x Rp 2.500.000)</span>
+                                        <span id="totalBiayaInteriorOnly" class="font-medium">Rp 0</span>
+                                    </div>
+                                    <div class="flex justify-between text-slate-600">
+                                        <span>Add on: RAB</span>
+                                        <span class="font-medium">Rp 2.000.000</span>
+                                    </div>
+                                    <div class="flex justify-between pt-2 border-t border-dashed border-slate-300 font-bold text-blue-700 text-lg items-end">
+                                        <span>Total Opsi A</span>
+                                        <span id="grandTotalInteriorOnly">Rp 2.000.000</span>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <!-- Opsi B: Seluruh Rumah -->
+                            <section id="sectionOpsiB" class="border border-green-200 rounded-lg overflow-hidden bg-white shadow-sm">
+                                <div class="bg-green-50 px-4 py-3 border-b border-green-100 flex justify-between items-center">
+                                    <h3 class="text-sm font-bold text-green-800">Opsi B: Seluruh Rumah (Sipil)</h3>
+                                    <span class="text-xs text-green-600 bg-green-100 px-2 py-1 rounded">Luas Hitung: <span id="luasHitungSipilPreview">0</span> m²</span>
+                                </div>
+                                <div class="p-4 text-sm space-y-6">
+                                    
+                                    <!-- B1. Sipil Only -->
+                                    <div class="space-y-2">
+                                        <p class="text-xs font-bold text-slate-500 uppercase">1. Paket Sipil Only (Rp 100.000/m²)</p>
+                                        <div class="flex justify-between text-slate-600 pl-2 border-l-2 border-slate-200">
+                                            <span>Biaya Desain</span>
+                                            <span id="totalBiayaSipilOnly" class="font-medium">Rp 0</span>
+                                        </div>
+                                        <div class="flex justify-between text-slate-600 pl-2 border-l-2 border-slate-200">
+                                            <span>Add on: RAB</span>
+                                            <span class="font-medium">Rp 2.000.000</span>
+                                        </div>
+                                        <div class="flex justify-between font-bold text-green-700 pl-2 border-l-2 border-green-200">
+                                            <span>Total</span>
+                                            <span id="grandTotalSipilOnly">Rp 2.000.000</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- B2. Sipil & Interior -->
+                                    <div class="space-y-2 pt-4 border-t border-slate-100">
+                                        <p class="text-xs font-bold text-slate-500 uppercase">2. Paket Sipil & Interior (Rp 150.000/m²)</p>
+                                        <div class="flex justify-between text-slate-600 pl-2 border-l-2 border-slate-200">
+                                            <span>Biaya Desain</span>
+                                            <span id="totalBiayaSipilInterior" class="font-medium">Rp 0</span>
+                                        </div>
+                                        <div class="flex justify-between text-slate-600 pl-2 border-l-2 border-slate-200">
+                                            <span>Add on: RAB</span>
+                                            <span class="font-medium">Rp 2.000.000</span>
+                                        </div>
+                                        <div class="flex justify-between font-bold text-purple-700 pl-2 border-l-2 border-purple-200">
+                                            <span>Total</span>
+                                            <span id="grandTotalSipilInterior">Rp 2.000.000</span>
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </section>
+                        </div>
+                        
+                        <div class="mt-4 p-3 bg-yellow-50 border border-yellow-100 rounded text-xs text-yellow-800 flex items-start gap-2">
+                            <span>ℹ️</span>
+                            <p>*Biaya desain di atas akan <strong>direfund (dikembalikan)</strong> apabila proyek berlanjut ke tahap pelaksanaan konstruksi bersama kami.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer Section (Signature) -->
+                <div class="mt-auto pt-8 border-t-2 border-slate-100">
+                    <p class="text-sm text-slate-600 mb-8 leading-relaxed">Demikian poin-poin hasil survei dan estimasi biaya. Jika ada koreksi atau pertanyaan, silakan hubungi admin kami.</p>
+                    <div class="flex justify-between items-end">
+                        <div class="text-left">
+                            <p class="text-xs text-slate-400 uppercase mb-1">Hormat Kami,</p>
+                            <p class="text-sm font-bold text-slate-800 border-b border-slate-300 pb-1 min-w-[150px]" id="namaSurveyorPreview">Tim Survey</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-[10px] text-slate-300">Generated by System</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        const { jsPDF } = window.jspdf;
+
+        // --- Utility Functions ---
+        const getEl = (id) => document.getElementById(id);
+        const formatRupiah = (num) => {
+            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(num || 0);
+        };
+
+        // --- Main Logic ---
+        function updatePreview() {
+            // 1. Get Values
+            const data = {
+                client: getEl('clientName').value || 'Nama Klien',
+                loc: getEl('location').value || 'Lokasi',
+                surveyor: getEl('namaSurveyor').value || 'Tim Survey',
+                tujuan: getEl('tujuanRenovasi').value,
+                penghuni: getEl('jumlahTinggal').value || '-',
+                
+                // Get budget range values
+                budgetMin: getEl('budgetMin').value || '',
+                budgetMax: getEl('budgetMax').value || '',
+                
+                hobi: getEl('hobiPemilik').value || '',
+                konsep: getEl('konsepInterior').value || '-',
+                scopeP: getEl('scopePrioritas').value,
+                scopeI: getEl('scopeIdeal').value,
+                lTanah: parseFloat(getEl('luasTanah').value) || 0,
+                l1: parseFloat(getEl('luasBangunanL1').value) || 0,
+                l2: parseFloat(getEl('luasBangunanL2').value) || 0,
+                l3: parseFloat(getEl('luasBangunanL3').value) || 0,
+                areaP: parseInt(getEl('jumlahAreaPrioritas').value) || 0
+            };
+
+            // 2. Update Text Fields
+            getEl('clientNamePreview').textContent = data.client;
+            getEl('clientNamePreviewSmall').textContent = data.client; 
+            getEl('locationPreview').textContent = data.loc;
+            getEl('namaSurveyorPreview').textContent = data.surveyor;
+            getEl('tujuanRenovasiPreview').textContent = data.tujuan;
+            getEl('jumlahTinggalPreview').textContent = data.penghuni;
+            
+            // Format Budget Range Logic
+            const processBudget = (val) => {
+                if (!val) return '';
+                const num = parseFloat(val.replace(/[^0-9]/g, ''));
+                return (!isNaN(num) && val.length > 3) ? formatRupiah(num) : val;
+            };
+
+            const minFormatted = processBudget(data.budgetMin);
+            const maxFormatted = processBudget(data.budgetMax);
+
+            let budgetDisplay = '-';
+            if (minFormatted && maxFormatted) {
+                budgetDisplay = `${minFormatted} - ${maxFormatted}`;
+            } else if (minFormatted) {
+                budgetDisplay = `Mulai ${minFormatted}`;
+            } else if (maxFormatted) {
+                budgetDisplay = `Hingga ${maxFormatted}`;
+            }
+            getEl('budgetPreview').textContent = budgetDisplay;
+
+            getEl('konsepInteriorPreview').textContent = data.konsep;
+
+            // 3. Update Lists (Generic Function)
+            const updateList = (text, elId) => {
+                const list = getEl(elId);
+                list.innerHTML = '';
+                if(!text.trim()) {
+                    list.innerHTML = '<li>Belum ada data</li>';
+                    return;
+                }
+                text.split('\n').forEach(item => {
+                    if(item.trim()) {
+                        const li = document.createElement('li');
+                        li.textContent = item.replace(/^-/, '').trim();
+                        list.appendChild(li);
+                    }
+                });
+            };
+
+            updateList(data.scopeP, 'scopePrioritasPreview');
+            updateList(data.scopeI, 'scopeIdealPreview');
+            // Update Hobi with List formatting
+            updateList(data.hobi, 'hobiPemilikPreview');
+
+            // 4. Update Luasan
+            getEl('luasTanahPreview').textContent = data.lTanah;
+            getEl('luasBangunanL1Preview').textContent = data.l1;
+            getEl('luasBangunanL2Preview').textContent = data.l2;
+            getEl('luasBangunanL3Preview').textContent = data.l3;
+
+            // Rumus Baru: Luas Tanah + Lt 2 + Lt 3 (Lt 1 include Tanah)
+            const totalLuasCalc = data.lTanah + data.l2 + data.l3; 
+            
+            getEl('totalLuasIdealPreview').textContent = totalLuasCalc;
+            getEl('luasHitungSipilPreview').textContent = totalLuasCalc;
+
+            // 5. Kalkulasi Biaya & Visibility Logic
+            const RAB = 2000000;
+            
+            // --- VISIBILITY & CALCULATION LOGIC START ---
+            
+            const sectionOpsiA = getEl('sectionOpsiA');
+            const sectionOpsiB = getEl('sectionOpsiB');
+
+            // Logic A: Interior Only (Hidden if count is 0 or empty)
+            if (data.areaP > 0) {
+                sectionOpsiA.style.display = 'block';
+                const biayaInteriorOnly = data.areaP * 2500000;
+                getEl('jumlahAreaInteriorPreview').textContent = data.areaP;
+                getEl('totalBiayaInteriorOnly').textContent = formatRupiah(biayaInteriorOnly);
+                getEl('grandTotalInteriorOnly').textContent = formatRupiah(biayaInteriorOnly + RAB);
+                getEl('calcInteriorOnly').textContent = formatRupiah(biayaInteriorOnly + RAB);
+            } else {
+                sectionOpsiA.style.display = 'none';
+                getEl('calcInteriorOnly').textContent = 'Rp 0'; // Reset dashboard
+            }
+
+            // Logic B: Sipil (Hidden if totalLuasCalc is 0)
+            if (totalLuasCalc > 0) {
+                sectionOpsiB.style.display = 'block';
+                
+                // B1. Sipil Only (100rb/m)
+                const biayaSipilOnly = totalLuasCalc * 100000;
+                getEl('totalBiayaSipilOnly').textContent = formatRupiah(biayaSipilOnly);
+                getEl('grandTotalSipilOnly').textContent = formatRupiah(biayaSipilOnly + RAB);
+                getEl('calcSipilOnly').textContent = formatRupiah(biayaSipilOnly + RAB);
+
+                // B2. Sipil & Interior (150rb/m)
+                const biayaSipilInterior = totalLuasCalc * 150000;
+                getEl('totalBiayaSipilInterior').textContent = formatRupiah(biayaSipilInterior);
+                getEl('grandTotalSipilInterior').textContent = formatRupiah(biayaSipilInterior + RAB);
+                getEl('calcSipilInterior').textContent = formatRupiah(biayaSipilInterior + RAB);
+            } else {
+                sectionOpsiB.style.display = 'none';
+                getEl('calcSipilOnly').textContent = 'Rp 0'; // Reset dashboard
+                getEl('calcSipilInterior').textContent = 'Rp 0'; // Reset dashboard
+            }
+
+            // --- VISIBILITY & CALCULATION LOGIC END ---
+        }
+
+        // --- PDF Generation ---
+        async function exportPDF() {
+            const loading = getEl('loadingOverlay');
+            const btn = getEl('exportPdfButton');
+            const page1 = getEl('page-1');
+            const page2 = getEl('page-2');
+
+            loading.classList.remove('hidden');
+            loading.classList.add('flex');
+            btn.disabled = true;
+
+            try {
+                const pdf = new jsPDF('p', 'mm', 'a4');
+                const pdfWidth = pdf.internal.pageSize.getWidth();
+
+                const capturePage = async (element) => {
+                    const canvas = await html2canvas(element, { scale: 2, useCORS: true, logging: false });
+                    const imgData = canvas.toDataURL('image/jpeg', 0.95);
+                    const imgProps = pdf.getImageProperties(imgData);
+                    const imgHeight = (imgProps.height * pdfWidth) / imgProps.width;
+                    return { imgData, imgHeight };
+                };
+
+                const p1 = await capturePage(page1);
+                pdf.addImage(p1.imgData, 'JPEG', 0, 0, pdfWidth, p1.imgHeight);
+
+                pdf.addPage();
+                const p2 = await capturePage(page2);
+                pdf.addImage(p2.imgData, 'JPEG', 0, 0, pdfWidth, p2.imgHeight);
+
+                const fileName = `Survey_Report_${getEl('clientName').value || 'Draft'}.pdf`;
+                pdf.save(fileName);
+
+            } catch (err) {
+                console.error(err);
+                alert('Gagal membuat PDF.');
+            } finally {
+                loading.classList.add('hidden');
+                loading.classList.remove('flex');
+                btn.disabled = false;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const form = getEl('surveyForm');
+            const now = new Date();
+            const options = { day: 'numeric', month: 'long', year: 'numeric' };
+            getEl('timestampPreview').textContent = now.toLocaleDateString('id-ID', options);
+            form.addEventListener('input', updatePreview);
+            getEl('exportPdfButton').addEventListener('click', exportPDF);
+            updatePreview();
+        });
+    </script>
+</body>
+</html>
